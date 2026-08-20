@@ -1,0 +1,168 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`DEX Pair Health Scanner App POST /v1/pair-health - snapshots Critical output snapshot 1`] = `
+{
+  "context": {
+    "pairSelection": {
+      "candidatePairs": 1,
+      "chosenPairIndex": 0,
+      "selectionMode": "highest_liquidity_then_volume",
+    },
+    "txActivity": {
+      "buys24h": 50,
+      "sells24h": 450,
+    },
+  },
+  "findings": [
+    {
+      "category": "liquidity",
+      "evidence": "Liquidity is $2,500, which is below the safe threshold of $10,000.",
+      "recommendation": "Strictly avoid trading large amounts. High slippage and extreme price manipulation are highly likely.",
+      "severity": "critical",
+      "title": "Critically Low Liquidity",
+    },
+    {
+      "category": "volume",
+      "evidence": "24h volume is $6,000, showing moderate trade execution activity.",
+      "recommendation": "Exercise caution as liquidity may dry up or spread may widen during off-peak hours.",
+      "severity": "medium",
+      "title": "Modest Trading Volume",
+    },
+    {
+      "category": "age",
+      "evidence": "Pair was created less than 24 hours ago (approx. 2.0 hours ago).",
+      "recommendation": "Extreme danger. The vast majority of malicious tokens pull liquidity within the first 24 hours.",
+      "severity": "critical",
+      "title": "Critically New Pair",
+    },
+    {
+      "category": "volatility",
+      "evidence": "Absolute 24h price fluctuation is 75.80%, signifying an incredibly volatile asset.",
+      "recommendation": "Highly speculative conditions. Use high slippage tolerance but do not risk capital you cannot afford to lose.",
+      "severity": "critical",
+      "title": "Extreme Price Volatility",
+    },
+    {
+      "category": "impact",
+      "evidence": "24h volume ($6,000) is more than double the total liquidity ($2,500).",
+      "recommendation": "Break trades into much smaller, spaced-out transactions to avoid triggering massive adverse price movements.",
+      "severity": "high",
+      "title": "High Price Impact Risk",
+    },
+  ],
+  "metrics": {
+    "ageCategory": "new",
+    "fdvUsd": 10000,
+    "liquidityUsd": 2500,
+    "priceChange24hPct": 75.8,
+    "priceImpactRisk": "high",
+    "volume24hUsd": 6000,
+    "volumeTrend": "normal",
+  },
+  "recommendations": {
+    "riskControls": [
+      "Assume contract logic could have rug-pull or honeypot risks.",
+      "Use strict hard stop-losses if applicable, or keep capital completely out.",
+    ],
+    "trading": [
+      "Avoid buying unless willing to accept 100% loss capital.",
+      "If holding, evaluate exit routes while some liquidity remains.",
+    ],
+  },
+  "summary": {
+    "confidence": 1,
+    "dataCompleteness": "complete",
+    "headline": "This pair exhibits high-risk indicators such as extremely low liquidity, a fresh contract, or extreme volatility.",
+    "healthLevel": "critical",
+    "healthScore": 0,
+  },
+}
+`;
+
+exports[`DEX Pair Health Scanner App POST /v1/pair-health - snapshots Healthy output snapshot 1`] = `
+{
+  "context": {
+    "pairSelection": {
+      "candidatePairs": 1,
+      "chosenPairIndex": 0,
+      "selectionMode": "highest_liquidity_then_volume",
+    },
+    "txActivity": {
+      "buys24h": 120,
+      "sells24h": 80,
+    },
+  },
+  "findings": [],
+  "metrics": {
+    "ageCategory": "mature",
+    "fdvUsd": 2000000,
+    "liquidityUsd": 150000,
+    "priceChange24hPct": -5.4,
+    "priceImpactRisk": "low",
+    "volume24hUsd": 30000,
+    "volumeTrend": "normal",
+  },
+  "recommendations": {
+    "riskControls": [
+      "Standard portfolio rebalancing.",
+      "No unusual on-chain risk mitigations required.",
+    ],
+    "trading": [
+      "Suitable for standard sized positions based on your risk tolerance.",
+      "Standard execution strategies can be employed.",
+    ],
+  },
+  "summary": {
+    "confidence": 1,
+    "dataCompleteness": "complete",
+    "headline": "This pair meets or exceeds all key safety, liquidity, and stability thresholds.",
+    "healthLevel": "healthy",
+    "healthScore": 100,
+  },
+}
+`;
+
+exports[`DEX Pair Health Scanner App POST /v1/pair-health - snapshots Inconclusive output snapshot (no pairs / data) 1`] = `
+{
+  "context": {
+    "pairSelection": {
+      "candidatePairs": 0,
+      "chosenPairIndex": null,
+      "selectionMode": "highest_liquidity_then_volume",
+    },
+  },
+  "findings": [
+    {
+      "category": "data",
+      "evidence": "Zero pools or pairs found matching the search criteria.",
+      "recommendation": "Verify the token contract address or chain, or wait until liquidity pool is deployed.",
+      "severity": "critical",
+      "title": "No DEX Liquidity Found",
+    },
+  ],
+  "metrics": {
+    "ageCategory": "unknown",
+    "fdvUsd": null,
+    "liquidityUsd": null,
+    "priceChange24hPct": null,
+    "priceImpactRisk": "unknown",
+    "volume24hUsd": null,
+    "volumeTrend": "unknown",
+  },
+  "recommendations": {
+    "riskControls": [
+      "Configure alerts to monitor when a liquidity pool is successfully initialized.",
+    ],
+    "trading": [
+      "Abstain from any trading activity as there is no validated DEX liquidity yet.",
+    ],
+  },
+  "summary": {
+    "confidence": 0,
+    "dataCompleteness": "insufficient",
+    "headline": "No liquidity pairs discovered for the specified token.",
+    "healthLevel": "inconclusive",
+    "healthScore": 0,
+  },
+}
+`;
