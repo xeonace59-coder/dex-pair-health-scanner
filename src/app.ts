@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { DexScreenerProvider } from './provider';
 import { x402Middleware } from './middleware';
 import { scanPairHealth } from './scanner';
-import { onchainOSStatusHandler } from './onchainos';
 
 const app = express();
 app.use(express.json());
@@ -28,9 +27,6 @@ const provider = new DexScreenerProvider();
 app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'OK', service: 'dex-pair-health-scanner' });
 });
-
-// Public Onchain OS Status Endpoint
-app.get('/onchain-os/status', onchainOSStatusHandler);
 
 // POST /v1/pair-health with x402 protection
 app.post('/v1/pair-health', x402Middleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
