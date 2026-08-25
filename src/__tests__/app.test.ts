@@ -1,5 +1,5 @@
 import request from 'supertest';
-import app from '../app';
+import app, { resolveChain } from '../app';
 import { DexScreenerProvider } from '../provider';
 
 // Mock the DexScreenerProvider class
@@ -35,6 +35,60 @@ describe('DEX Pair Health Scanner App', () => {
         status: 'OK',
         service: 'dex-pair-health-scanner',
       });
+    });
+  });
+
+  describe('resolveChain helper function', () => {
+    test('resolves numeric chainId 1 to ethereum', () => {
+      expect(resolveChain(1)).toBe('ethereum');
+    });
+
+    test('resolves string chainId "137" to polygon', () => {
+      expect(resolveChain('137')).toBe('polygon');
+    });
+
+    test('resolves explicit chain string parameter over chainId', () => {
+      expect(resolveChain(1, 'arbitrum')).toBe('arbitrum');
+    });
+
+    test('defaults to ethereum if neither chainId nor chain provided', () => {
+      expect(resolveChain()).toBe('ethereum');
+    });
+  });
+
+  describe('POST /v1/scan - Public endpoint', () => {
+    test('allows access without payment proof using numeric chainId', async () => {
+      mockGetPair.mockResolvedValue({
+        chainId: 'ethereum',
+        pairAddress: '0x11b815ef18d5a39b130400801d006520716d0294',
+        baseToken: { address: '0xabc', name: 'TKA', symbol: 'TKA' },
+        quoteToken: { address: '0xdef', name: 'TKB', symbol: 'TKB' },
+        priceNative: '1.0',
+        liquidity: { usd: 100000 },
+        volume: { h24: 20000 },
+        priceChange: { h24: 5 },
+        pairCreatedAt: systemTime - (10 * 24 * 60 * 60 * 1000),
+      });
+
+      const res = await request(app)
+        .post('/v1/scan')
+        .send({
+          pairAddress: '0x11b815ef18d5a39b130400801d006520716d0294',
+          chainId: 1,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.summary.healthLevel).toBe('healthy');
+      expect(mockGetPair).toHaveBeenCalledWith('ethereum', '0x11b815ef18d5a39b130400801d006520716d0294');
+    });
+
+    test('returns 400 if pairAddress is missing', async () => {
+      const res = await request(app)
+        .post('/v1/scan')
+        .send({ chainId: 1 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
     });
   });
 
