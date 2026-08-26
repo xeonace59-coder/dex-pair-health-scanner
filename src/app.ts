@@ -14,11 +14,27 @@ app.use(express.json());
 export const x402ResourceServerInstance = new x402ResourceServer();
 x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
 
+// Pre-populate supported kinds map for X Layer eip155:196 so resource server functions without external facilitator dependency
+const versionMap = new Map();
+const networkMap = new Map();
+networkMap.set('exact', {
+  kinds: [
+    {
+      x402Version: 2,
+      network: 'eip155:196',
+      scheme: 'exact',
+      asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
+    }
+  ]
+});
+versionMap.set('eip155:196', networkMap);
+x402ResourceServerInstance.supportedResponsesMap.set(2, versionMap);
+
 const scanX402Routes = {
   'POST /v1/scan': {
     accepts: [{
       scheme: 'exact',
-      price: '$3.00',
+      price: '3.00',
       payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
       network: 'eip155:196'
     }]
@@ -26,7 +42,6 @@ const scanX402Routes = {
 };
 
 export const x402HttpServerInstance = new x402HTTPResourceServer(x402ResourceServerInstance, scanX402Routes);
-// Pass syncFacilitatorOnStart = false to avoid blocking/failing on initial HTTP request if offline
 const okx402Middleware = paymentMiddlewareFromHTTPServer(x402HttpServerInstance, undefined, undefined, false);
 
 app.use(okx402Middleware);
