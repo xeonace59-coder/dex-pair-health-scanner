@@ -12,13 +12,50 @@ app.use(express.json());
 
 // Set up official OKX x402 middleware for POST /v1/scan
 export const x402ResourceServerInstance = new x402ResourceServer();
+
+// Override initialize method so resource server does not attempt remote network calls during initialization
+x402ResourceServerInstance.initialize = async function() {
+  return;
+};
+
 x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
+
+// Pre-populate supported kinds map for X Layer eip155:196 (both v1 and v2)
+const kindV1 = {
+  kinds: [
+    {
+      x402Version: 1,
+      network: 'eip155:196',
+      scheme: 'exact',
+      asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
+    }
+  ]
+};
+
+const kindV2 = {
+  kinds: [
+    {
+      x402Version: 2,
+      network: 'eip155:196',
+      scheme: 'exact',
+      asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
+    }
+  ]
+};
+
+const versionMap1 = new Map();
+versionMap1.set('eip155:196', new Map([['exact', kindV1]]));
+x402ResourceServerInstance.supportedResponsesMap.set(1, versionMap1);
+
+const versionMap2 = new Map();
+versionMap2.set('eip155:196', new Map([['exact', kindV2]]));
+x402ResourceServerInstance.supportedResponsesMap.set(2, versionMap2);
 
 const scanX402Routes = {
   'POST /v1/scan': {
     accepts: [{
       scheme: 'exact',
-      price: '$3.00',
+      price: '3.00',
       payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
       network: 'eip155:196'
     }]
@@ -26,7 +63,6 @@ const scanX402Routes = {
 };
 
 export const x402HttpServerInstance = new x402HTTPResourceServer(x402ResourceServerInstance, scanX402Routes);
-// Pass syncFacilitatorOnStart = false to avoid blocking/failing on initial HTTP request if offline
 const okx402Middleware = paymentMiddlewareFromHTTPServer(x402HttpServerInstance, undefined, undefined, false);
 
 app.use(okx402Middleware);
