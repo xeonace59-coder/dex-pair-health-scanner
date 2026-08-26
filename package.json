@@ -11,8 +11,14 @@
     "test": "jest"
   },
   "dependencies": {
+    "@okxweb3/x402-core": "^0.1.0",
+    "@okxweb3/x402-evm": "^0.2.1",
+    "@okxweb3/x402-express": "^0.1.1",
     "@types/express": "^5.0.6",
     "@types/node": "^20.11.24",
+    "@x402/core": "^2.23.0",
+    "@x402/evm": "^2.23.0",
+    "@x402/express": "^2.23.0",
     "express": "^5.2.1",
     "typescript": "^5.3.3",
     "zod": "^4.4.3"

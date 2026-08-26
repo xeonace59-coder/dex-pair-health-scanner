@@ -4,8 +4,32 @@ import { DexScreenerProvider } from './provider';
 import { x402Middleware } from './middleware';
 import { scanPairHealth } from './scanner';
 
+const { x402ResourceServer, x402HTTPResourceServer, paymentMiddlewareFromHTTPServer } = require('@okxweb3/x402-express');
+const { ExactEvmScheme } = require('@okxweb3/x402-evm/exact/server');
+
 const app = express();
 app.use(express.json());
+
+// Set up official OKX x402 middleware for POST /v1/scan
+export const x402ResourceServerInstance = new x402ResourceServer();
+x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
+
+const scanX402Routes = {
+  'POST /v1/scan': {
+    accepts: [{
+      scheme: 'exact',
+      price: '$3.00',
+      payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
+      network: 'eip155:196'
+    }]
+  }
+};
+
+export const x402HttpServerInstance = new x402HTTPResourceServer(x402ResourceServerInstance, scanX402Routes);
+// Pass syncFacilitatorOnStart = false to avoid blocking/failing on initial HTTP request if offline
+const okx402Middleware = paymentMiddlewareFromHTTPServer(x402HttpServerInstance, undefined, undefined, false);
+
+app.use(okx402Middleware);
 
 // Chain ID map for mapping numeric or string chain IDs to DexScreener chain names
 const CHAIN_ID_MAP: Record<string, string> = {
@@ -66,7 +90,7 @@ app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'OK', service: 'dex-pair-health-scanner' });
 });
 
-// POST /v1/scan - Public endpoint (no x402 requirement)
+// POST /v1/scan - Protected by official OKX x402 middleware
 app.post('/v1/scan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const parseResult = ScanSchema.safeParse(req.body);
