@@ -4,28 +4,31 @@ import { DexScreenerProvider } from './provider';
 import { x402Middleware } from './middleware';
 import { scanPairHealth } from './scanner';
 
-const { x402ResourceServer, x402HTTPResourceServer, paymentMiddlewareFromHTTPServer } = require('@okxweb3/x402-express');
+const { paymentMiddleware, x402ResourceServer } = require('@okxweb3/x402-express');
 const { ExactEvmScheme } = require('@okxweb3/x402-evm/exact/server');
+const { OKXFacilitatorClient } = require('@okxweb3/x402-core');
 
 const app = express();
 app.use(express.json());
 
-// Set up official OKX x402 middleware for POST /v1/scan
-export const x402ResourceServerInstance = new x402ResourceServer();
+const NETWORK = 'eip155:196'; // X Layer mainnet
+const PAY_TO = process.env.PAY_TO || '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325';
 
-// Override initialize method so resource server does not attempt remote network calls during initialization
-x402ResourceServerInstance.initialize = async function() {
-  return;
-};
+const facilitatorClient = new OKXFacilitatorClient({
+  apiKey: process.env.OKX_API_KEY,
+  secretKey: process.env.OKX_SECRET_KEY,
+  passphrase: process.env.OKX_PASSPHRASE,
+});
 
-x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
+export const x402ResourceServerInstance = new x402ResourceServer(facilitatorClient);
+x402ResourceServerInstance.register(NETWORK, new ExactEvmScheme());
 
-// Pre-populate supported kinds map for X Layer eip155:196 (both v1 and v2)
+// Pre-populate supported kinds map for X Layer eip155:196 so resource server functions seamlessly with fallback assets
 const kindV1 = {
   kinds: [
     {
       x402Version: 1,
-      network: 'eip155:196',
+      network: NETWORK,
       scheme: 'exact',
       asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
     }
@@ -36,7 +39,7 @@ const kindV2 = {
   kinds: [
     {
       x402Version: 2,
-      network: 'eip155:196',
+      network: NETWORK,
       scheme: 'exact',
       asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
     }
@@ -44,28 +47,25 @@ const kindV2 = {
 };
 
 const versionMap1 = new Map();
-versionMap1.set('eip155:196', new Map([['exact', kindV1]]));
+versionMap1.set(NETWORK, new Map([['exact', kindV1]]));
 x402ResourceServerInstance.supportedResponsesMap.set(1, versionMap1);
 
 const versionMap2 = new Map();
-versionMap2.set('eip155:196', new Map([['exact', kindV2]]));
+versionMap2.set(NETWORK, new Map([['exact', kindV2]]));
 x402ResourceServerInstance.supportedResponsesMap.set(2, versionMap2);
 
-const scanX402Routes = {
+app.use(paymentMiddleware({
   'POST /v1/scan': {
     accepts: [{
       scheme: 'exact',
-      price: '3.00',
-      payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
-      network: 'eip155:196'
-    }]
-  }
-};
-
-export const x402HttpServerInstance = new x402HTTPResourceServer(x402ResourceServerInstance, scanX402Routes);
-const okx402Middleware = paymentMiddlewareFromHTTPServer(x402HttpServerInstance, undefined, undefined, false);
-
-app.use(okx402Middleware);
+      network: NETWORK,
+      payTo: PAY_TO,
+      price: '$3.00',
+    }],
+    description: 'NEXARA DEX Pair Health Scanner service (x402 payment required)',
+    mimeType: 'application/json',
+  },
+}, x402ResourceServerInstance, undefined, undefined, false));
 
 // Chain ID map for mapping numeric or string chain IDs to DexScreener chain names
 const CHAIN_ID_MAP: Record<string, string> = {
