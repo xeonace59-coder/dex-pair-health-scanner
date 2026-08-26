@@ -11,21 +11,27 @@
     "test": "jest"
   },
   "dependencies": {
+    "@okxweb3/x402-core": "^0.1.0",
+    "@okxweb3/x402-evm": "^0.2.1",
+    "@okxweb3/x402-express": "^0.1.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.11.24",
+    "@x402/core": "^2.23.0",
+    "@x402/evm": "^2.23.0",
+    "@x402/express": "^2.23.0",
     "express": "^5.2.1",
     "typescript": "^5.3.3",
-    "zod": "^4.4.3",
-    "@types/node": "^20.11.24",
-    "@types/express": "^5.0.6"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/jest": "^29.5.12",
+    "@types/jest": "^29.5.14",
     "@types/supertest": "^6.0.2",
     "@typescript-eslint/eslint-plugin": "^7.1.0",
     "@typescript-eslint/parser": "^7.1.0",
     "eslint": "^8.57.0",
     "jest": "^29.7.0",
     "supertest": "^6.3.4",
-    "ts-jest": "^29.1.2",
+    "ts-jest": "^29.4.12",
     "ts-node": "^10.9.2"
   }
 }

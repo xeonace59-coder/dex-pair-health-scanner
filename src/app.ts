@@ -4,8 +4,62 @@ import { DexScreenerProvider } from './provider';
 import { x402Middleware } from './middleware';
 import { scanPairHealth } from './scanner';
 
+const { x402ResourceServer, x402HTTPResourceServer, paymentMiddlewareFromHTTPServer } = require('@okxweb3/x402-express');
+const { ExactEvmScheme } = require('@okxweb3/x402-evm/exact/server');
+
 const app = express();
 app.use(express.json());
+
+// Set up official OKX x402 middleware for POST /v1/scan
+export const x402ResourceServerInstance = new x402ResourceServer();
+x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
+
+const scanX402Routes = {
+  'POST /v1/scan': {
+    accepts: [{
+      scheme: 'exact',
+      price: '$3.00',
+      payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
+      network: 'eip155:196'
+    }]
+  }
+};
+
+export const x402HttpServerInstance = new x402HTTPResourceServer(x402ResourceServerInstance, scanX402Routes);
+// Pass syncFacilitatorOnStart = false to avoid blocking/failing on initial HTTP request if offline
+const okx402Middleware = paymentMiddlewareFromHTTPServer(x402HttpServerInstance, undefined, undefined, false);
+
+app.use(okx402Middleware);
+
+// Chain ID map for mapping numeric or string chain IDs to DexScreener chain names
+const CHAIN_ID_MAP: Record<string, string> = {
+  '1': 'ethereum',
+  '137': 'polygon',
+  '42161': 'arbitrum',
+  '10': 'optimism',
+  '56': 'bsc',
+  '8453': 'base',
+  '43114': 'avalanche',
+  '250': 'fantom',
+  '59144': 'linea',
+  '534352': 'scroll',
+  '81457': 'blast',
+  '7777777': 'zora',
+};
+
+export function resolveChain(chainId?: string | number, chain?: string): string {
+  if (chain && chain.trim().length > 0) {
+    return chain.trim().toLowerCase();
+  }
+  if (chainId !== undefined && chainId !== null) {
+    const key = String(chainId).trim();
+    if (CHAIN_ID_MAP[key]) {
+      return CHAIN_ID_MAP[key];
+    }
+    return key.toLowerCase();
+  }
+  return 'ethereum';
+}
 
 // Zod validation schema for pair-health request
 const PairHealthSchema = z.object({
@@ -21,11 +75,61 @@ const PairHealthSchema = z.object({
   path: ['tokenAddress'],
 });
 
+// Zod validation schema for scan request
+const ScanSchema = z.object({
+  pairAddress: z.string().min(1, 'pairAddress is required'),
+  chainId: z.union([z.number(), z.string()]).optional(),
+  chain: z.string().optional(),
+  tokenAddress: z.string().optional(),
+});
+
 const provider = new DexScreenerProvider();
 
 // Public Health Check Endpoint
 app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'OK', service: 'dex-pair-health-scanner' });
+});
+
+// POST /v1/scan - Protected by official OKX x402 middleware
+app.post('/v1/scan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const parseResult = ScanSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({
+        error: 'validation_error',
+        message: 'Invalid input parameters.',
+        details: parseResult.error.format(),
+      });
+      return;
+    }
+
+    const { pairAddress, chainId, chain, tokenAddress } = parseResult.data;
+    const resolvedChain = resolveChain(chainId, chain);
+
+    if (pairAddress) {
+      const pair = await provider.getPair(resolvedChain, pairAddress);
+      const report = scanPairHealth(pair, {
+        candidatePairsCount: pair ? 1 : 0,
+        chosenPairIndex: pair ? 0 : null,
+      });
+      res.json(report);
+      return;
+    } else if (tokenAddress) {
+      const { chosenPair, candidatePairs, chosenPairIndex } = await provider.getPairsByToken(resolvedChain, tokenAddress);
+      const report = scanPairHealth(chosenPair, {
+        candidatePairsCount: candidatePairs.length,
+        chosenPairIndex,
+      });
+      res.json(report);
+      return;
+    }
+  } catch (error) {
+    console.error(`Error in scan endpoint: ${(error as Error).message}`);
+    res.status(500).json({
+      error: 'internal_server_error',
+      message: 'Failed to complete DEX pair health scan.',
+    });
+  }
 });
 
 // POST /v1/pair-health with x402 protection

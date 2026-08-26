@@ -1,5 +1,5 @@
 import request from 'supertest';
-import app from '../app';
+import app, { resolveChain, x402ResourceServerInstance } from '../app';
 import { DexScreenerProvider } from '../provider';
 
 // Mock the DexScreenerProvider class
@@ -12,9 +12,35 @@ describe('DEX Pair Health Scanner App', () => {
   // Freeze time to make Date.now() deterministic for tests (for pair age calculation)
   const systemTime = 1718000000000; // Monday, June 10, 2024
 
-  beforeAll(() => {
+  beforeAll(async () => {
     jest.useFakeTimers({ legacyFakeTimers: false });
     jest.setSystemTime(systemTime);
+
+    // Inject mock facilitator into x402ResourceServerInstance for deterministic offline x402 testing
+    const mockFacilitator = {
+      url: 'https://web3.okx.com/facilitator',
+      getSupported: async () => ({
+        kinds: [
+          {
+            x402Version: 2,
+            network: 'eip155:196',
+            scheme: 'exact',
+            asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
+          }
+        ]
+      }),
+      verify: async (payload: any, reqs: any) => {
+        if (payload?.payload === '0xvalid_test_signature') {
+          return { isValid: true };
+        }
+        return { isValid: false, invalidReason: 'invalid_signature' };
+      },
+      settle: async (payload: any, reqs: any) => {
+        return { success: true, transaction: '0xmocktx' };
+      }
+    };
+    x402ResourceServerInstance.facilitatorClients = [mockFacilitator];
+    await x402ResourceServerInstance.initialize();
   });
 
   afterAll(() => {
@@ -35,6 +61,89 @@ describe('DEX Pair Health Scanner App', () => {
         status: 'OK',
         service: 'dex-pair-health-scanner',
       });
+    });
+  });
+
+  describe('resolveChain helper function', () => {
+    test('resolves numeric chainId 1 to ethereum', () => {
+      expect(resolveChain(1)).toBe('ethereum');
+    });
+
+    test('resolves string chainId "137" to polygon', () => {
+      expect(resolveChain('137')).toBe('polygon');
+    });
+
+    test('resolves explicit chain string parameter over chainId', () => {
+      expect(resolveChain(1, 'arbitrum')).toBe('arbitrum');
+    });
+
+    test('defaults to ethereum if neither chainId nor chain provided', () => {
+      expect(resolveChain()).toBe('ethereum');
+    });
+  });
+
+  describe('POST /v1/scan - OKX x402 Protected Endpoint', () => {
+    test('returns 402 Payment Required when request is unpaid', async () => {
+      const res = await request(app)
+        .post('/v1/scan')
+        .send({
+          pairAddress: '0x11b815ef18d5a39b130400801d006520716d0294',
+          chainId: 1,
+        });
+
+      expect(res.status).toBe(402);
+      expect(res.headers['payment-required']).toBeDefined();
+      const decodedRequirement = JSON.parse(
+        Buffer.from(res.headers['payment-required'], 'base64').toString('utf8')
+      );
+      expect(decodedRequirement.accepts[0].network).toBe('eip155:196');
+      expect(decodedRequirement.accepts[0].payTo).toBe('0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325');
+      expect(decodedRequirement.accepts[0].amount).toBe('3000000');
+    });
+
+    test('returns 200 OK with pair health report when valid payment signature is provided', async () => {
+      mockGetPair.mockResolvedValue({
+        chainId: 'ethereum',
+        pairAddress: '0x11b815ef18d5a39b130400801d006520716d0294',
+        baseToken: { address: '0xabc', name: 'TKA', symbol: 'TKA' },
+        quoteToken: { address: '0xdef', name: 'TKB', symbol: 'TKB' },
+        priceNative: '1.0',
+        liquidity: { usd: 100000 },
+        volume: { h24: 20000 },
+        priceChange: { h24: 5 },
+        pairCreatedAt: systemTime - (10 * 24 * 60 * 60 * 1000),
+      });
+
+      const reqs = {
+        scheme: 'exact',
+        network: 'eip155:196',
+        amount: '3000000',
+        asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736',
+        payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
+        maxTimeoutSeconds: 300,
+        extra: {
+          name: 'USD₮0',
+          version: '1'
+        }
+      };
+
+      const paidPayloadHeader = Buffer.from(JSON.stringify({
+        x402Version: 2,
+        accepted: reqs,
+        payload: '0xvalid_test_signature'
+      })).toString('base64');
+
+      const res = await request(app)
+        .post('/v1/scan')
+        .set('payment-signature', paidPayloadHeader)
+        .send({
+          pairAddress: '0x11b815ef18d5a39b130400801d006520716d0294',
+          chainId: 1,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.summary.healthLevel).toBe('healthy');
+      expect(mockGetPair).toHaveBeenCalledWith('ethereum', '0x11b815ef18d5a39b130400801d006520716d0294');
     });
   });
 
