@@ -12,12 +12,27 @@ app.use(express.json());
 
 // Set up official OKX x402 middleware for POST /v1/scan
 export const x402ResourceServerInstance = new x402ResourceServer();
+
+// Override initialize method so resource server does not attempt remote network calls during initialization
+x402ResourceServerInstance.initialize = async function() {
+  return;
+};
+
 x402ResourceServerInstance.register('eip155:196', new ExactEvmScheme());
 
-// Pre-populate supported kinds map for X Layer eip155:196 so resource server functions without external facilitator dependency
-const versionMap = new Map();
-const networkMap = new Map();
-networkMap.set('exact', {
+// Pre-populate supported kinds map for X Layer eip155:196 (both v1 and v2)
+const kindV1 = {
+  kinds: [
+    {
+      x402Version: 1,
+      network: 'eip155:196',
+      scheme: 'exact',
+      asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
+    }
+  ]
+};
+
+const kindV2 = {
   kinds: [
     {
       x402Version: 2,
@@ -26,9 +41,15 @@ networkMap.set('exact', {
       asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736'
     }
   ]
-});
-versionMap.set('eip155:196', networkMap);
-x402ResourceServerInstance.supportedResponsesMap.set(2, versionMap);
+};
+
+const versionMap1 = new Map();
+versionMap1.set('eip155:196', new Map([['exact', kindV1]]));
+x402ResourceServerInstance.supportedResponsesMap.set(1, versionMap1);
+
+const versionMap2 = new Map();
+versionMap2.set('eip155:196', new Map([['exact', kindV2]]));
+x402ResourceServerInstance.supportedResponsesMap.set(2, versionMap2);
 
 const scanX402Routes = {
   'POST /v1/scan': {
