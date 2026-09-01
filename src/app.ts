@@ -14,6 +14,34 @@ app.use(express.json());
 const NETWORK = 'eip155:196'; // X Layer mainnet
 const PAY_TO = process.env.PAY_TO || '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325';
 
+// Zod validation schema for scan request
+const ScanSchema = z.object({
+  pairAddress: z.string().min(1, 'pairAddress is required').optional(),
+  tokenAddress: z.string().min(1, 'tokenAddress is required').optional(),
+  chainId: z.union([z.number(), z.string()]).optional(),
+  chain: z.string().optional(),
+}).refine(data => !!data.pairAddress || !!data.tokenAddress, {
+  message: 'At least one of pairAddress or tokenAddress is required.',
+  path: ['pairAddress']
+});
+
+// Validation middleware that executes BEFORE paymentMiddleware
+export const validateScanRequest = (req: Request, res: Response, next: NextFunction): void => {
+  const parseResult = ScanSchema.safeParse(req.body);
+  if (!parseResult.success) {
+    res.status(400).json({
+      error: 'validation_error',
+      message: 'Invalid input parameters.',
+      details: parseResult.error.format(),
+    });
+    return;
+  }
+  next();
+};
+
+// Mount validation middleware BEFORE payment middleware on all scan endpoints
+app.use(['/v1/scan', '/health/scan'], validateScanRequest);
+
 const facilitatorClient = new OKXFacilitatorClient({
   apiKey: process.env.OKX_API_KEY,
   secretKey: process.env.OKX_SECRET_KEY,
@@ -60,7 +88,17 @@ app.use(paymentMiddleware({
       scheme: 'exact',
       network: NETWORK,
       payTo: PAY_TO,
-      price: '$3.00',
+      price: '$5.00',
+    }],
+    description: 'NEXARA DEX Pair Health Scanner service (x402 payment required)',
+    mimeType: 'application/json',
+  },
+  'POST /health/scan': {
+    accepts: [{
+      scheme: 'exact',
+      network: NETWORK,
+      payTo: PAY_TO,
+      price: '$5.00',
     }],
     description: 'NEXARA DEX Pair Health Scanner service (x402 payment required)',
     mimeType: 'application/json',
@@ -111,14 +149,6 @@ const PairHealthSchema = z.object({
   path: ['tokenAddress'],
 });
 
-// Zod validation schema for scan request
-const ScanSchema = z.object({
-  pairAddress: z.string().min(1, 'pairAddress is required'),
-  chainId: z.union([z.number(), z.string()]).optional(),
-  chain: z.string().optional(),
-  tokenAddress: z.string().optional(),
-});
-
 const provider = new DexScreenerProvider();
 
 // Public Health Check Endpoint
@@ -126,8 +156,8 @@ app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'OK', service: 'dex-pair-health-scanner' });
 });
 
-// POST /v1/scan - Protected by official OKX x402 middleware
-app.post('/v1/scan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+// Route handler for scan endpoints
+const handleScan = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const parseResult = ScanSchema.safeParse(req.body);
     if (!parseResult.success) {
@@ -166,7 +196,11 @@ app.post('/v1/scan', async (req: Request, res: Response, next: NextFunction): Pr
       message: 'Failed to complete DEX pair health scan.',
     });
   }
-});
+};
+
+// POST /v1/scan and POST /health/scan
+app.post('/v1/scan', handleScan);
+app.post('/health/scan', handleScan);
 
 // POST /v1/pair-health with x402 protection
 app.post('/v1/pair-health', x402Middleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
