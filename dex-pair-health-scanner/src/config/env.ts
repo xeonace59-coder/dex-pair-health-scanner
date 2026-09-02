@@ -19,6 +19,10 @@ const envSchema = z.object({
   // DEX pair data source (DexScreener API)
   DEX_API_BASE_URL: z.string().optional(),
   DEX_API_KEY: z.string().optional(),
+  // OKX Wallet Configuration
+  WALLET_EVM_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid EVM address format').optional(),
+  WALLET_SOL_ADDRESS: z.string().min(32, 'Invalid Solana address format').optional(),
+  OKX_WALLET_ID: z.string().uuid('Invalid OKX Wallet ID format').optional(),
 });
 
 type Env = z.infer<typeof envSchema>;
