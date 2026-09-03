@@ -91,7 +91,7 @@ describe('DEX Pair Health Scanner App', () => {
       expect(res.body.error).toBe('validation_error');
     });
 
-    test('returns 402 Payment Required with $5.00 (5000000 units) challenge when valid request is unpaid', async () => {
+    test('returns 402 Payment Required with $3.00 (3000000 units) challenge when valid request is unpaid', async () => {
       const res = await request(app)
         .post('/v1/scan')
         .send({
@@ -106,7 +106,7 @@ describe('DEX Pair Health Scanner App', () => {
       );
       expect(decodedRequirement.accepts[0].network).toBe('eip155:196');
       expect(decodedRequirement.accepts[0].payTo).toBe('0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325');
-      expect(decodedRequirement.accepts[0].amount).toBe('5000000');
+      expect(decodedRequirement.accepts[0].amount).toBe('3000000');
     });
 
     test('returns 200 OK with pair health report when valid payment signature is provided', async () => {
@@ -125,7 +125,7 @@ describe('DEX Pair Health Scanner App', () => {
       const reqs = {
         scheme: 'exact',
         network: 'eip155:196',
-        amount: '5000000',
+        amount: '3000000',
         asset: '0x779ded0c9e1022225f8e0630b35a9b54be713736',
         payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
         maxTimeoutSeconds: 300,
