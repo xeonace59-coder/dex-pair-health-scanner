@@ -1,0 +1,59 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "DEX Pair Health Scanner API",
+    "version": "1.0.0",
+    "description": "Real-time health monitoring for DEX liquidity pairs — detects liquidity drains, high price impact, and concentration risks."
+  },
+  "servers": [
+    {
+      "url": "https://dex-pair-health-scanner.onrender.com"
+    }
+  ],
+  "paths": {
+    "/v1/scan": {
+      "post": {
+        "summary": "Scan pair health",
+        "description": "Performs a health analysis on a specified DEX pair address.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pairAddress", "chain"],
+                "properties": {
+                  "pairAddress": {
+                    "type": "string",
+                    "description": "DEX pair contract address",
+                    "example": "0x..."
+                  },
+                  "tokenAddress": {
+                    "type": "string",
+                    "description": "One of the tokens in the pair",
+                    "example": "0x..."
+                  },
+                  "chain": {
+                    "type": "string",
+                    "description": "Blockchain identifier (e.g., ethereum, bsc, base)",
+                    "example": "ethereum"
+                  },
+                  "chainId": {
+                    "type": "string",
+                    "description": "Numeric chain ID",
+                    "example": "1"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Health report result" },
+          "400": { "description": "Invalid parameters" },
+          "402": { "description": "Payment Required via x402 standard" }
+        }
+      }
+    }
+  }
+}

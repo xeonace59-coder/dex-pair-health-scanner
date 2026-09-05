@@ -1,4 +1,5 @@
 import express, { Application, Request, Response } from 'express';
+import path from 'path';
 import { errorHandler } from './middleware/error';
 import healthRouter from './routes/health';
 import scanRouter from './routes/scan';
@@ -26,6 +27,10 @@ function createApp(): Application {
       query: req.query,
     });
     next();
+  });
+
+  app.get('/openapi.json', (_req, res) => {
+    res.sendFile(path.join(process.cwd(), 'openapi.json'));
   });
 
   app.use('/health', healthRouter);

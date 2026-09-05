@@ -62,6 +62,8 @@ const CHAIN_SLUGS: Record<string, string> = {
   avax: 'avax',
   fantom: 'fantom',
   linea: 'linea',
+  '196': 'xlayer',
+  xlayer: 'xlayer',
 };
 
 function parseNumber(value: unknown): number | undefined {
@@ -93,8 +95,12 @@ export class PairDataProvider {
     );
   }
 
-  private getChainSlug(chain: string): string {
-    return CHAIN_SLUGS[chain.toLowerCase()] || chain.toLowerCase();
+  private getChainSlug(chain: string): string | null {
+    const slug = CHAIN_SLUGS[chain.toLowerCase()];
+    if (slug) return slug;
+
+    // Return null for unrecognized chain IDs to signal unsupported chain
+    return null;
   }
 
   /**
@@ -108,7 +114,14 @@ export class PairDataProvider {
     dex?: string;
   }): Promise<PairState | null> {
     const { chain, pairAddress, dex } = params;
-    const url = `${this.baseUrl}/latest/dex/pairs/${this.getChainSlug(chain)}/${pairAddress}`;
+    const slug = this.getChainSlug(chain);
+
+    if (!slug) {
+      logger.warn(`Unsupported chain requested: ${chain}`);
+      return null;
+    }
+
+    const url = `${this.baseUrl}/latest/dex/pairs/${slug}/${pairAddress}`;
 
     logger.info(`Fetching DEX pair state: ${url}`);
 

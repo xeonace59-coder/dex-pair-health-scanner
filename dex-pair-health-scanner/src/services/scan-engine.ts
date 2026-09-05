@@ -48,7 +48,7 @@ export async function assessPairHealth(params: PairScanRequest): Promise<PairSca
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     logger.warn(`Failed to fetch DEX pair data for ${target}: ${message}`);
-    status = 'partial';
+    status = 'partial'; // Inconclusive/Partial result
   }
 
   const { pairHealth, flags } = determinePairHealth(metrics, pairFound, status);
