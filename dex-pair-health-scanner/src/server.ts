@@ -30,7 +30,7 @@ function createApp(): Application {
   });
 
   app.get('/openapi.json', (_req, res) => {
-    res.sendFile(path.join(process.cwd(), 'openapi.json'));
+    res.sendFile(path.join(__dirname, 'openapi.json'));
   });
 
   app.use('/health', healthRouter);
