@@ -1,118 +1,141 @@
-# DEX Pair Health Scanner Agent
+# DEX Pair Health Scanner
 
-An automated, developer-friendly REST service designed to assess the safety and viability of decentralised exchange (DEX) liquidity pairs. By pulling real-time metrics from DexScreener (or mocked equivalent for local/CI work), this service analyses liquidity, volume, token age, price volatility, and price impact risk, returning a highly structured, professional-grade health report JSON.
+An x402-protected Node/TypeScript API that assesses the health of a DEX trading pair from real on-chain data.
 
-## Features
+## What it does
 
-- **Multi-Chain & Dual Lookup Routing**:
-  - Direct pair lookup via chain + pair address.
-  - Token-based lookup via chain + token address, with deterministic primary-pair selection (filters by chain, chooses highest liquidity USD, and uses 24h volume USD as tie-breaker).
-- **Zod-validated Payload**: Zod schema validation requires exactly one of `tokenAddress` or `pairAddress` along with a valid non-empty `chain`.
-- **x402 Payment Flow Middleware**: Routes under `/v1/pair-health` are secured using an `x402` payment middleware. If missing a valid signature proof, it returns an HTTP `402 Payment Required` with custom payment instructions, network, asset, and payment facilitator details configured via environment variables.
-- **Robust Health Logic**: Starts at a perfect score of `100`, applying deterministic penalties for low liquidity, weak volume, raw volatility, price impact heuristics, and fresh pairs (< 24 hours old).
-- **Comprehensive Output Structure**:
-  - `summary`: Headline, overall health category (`healthy`, `elevated`, `critical`, `inconclusive`), 0-100 score, confidence score (0-1), data completeness indicator.
-  - `findings`: Granular list of security/liquidity findings, categorized and severity-ranked (`low`, `medium`, `high`, `critical`).
-  - `recommendations`: Actionable trading and risk control bullet-points.
-  - `metrics` and `context`: Completely preserved underlying numbers, trends, transaction activity, and pair selection statistics.
+Given a `chain` and a `pairAddress` (and optionally a DEX and time window), the agent fetches live pair data — liquidity, volume, token prices — from the **DexScreener API** and computes basic health metrics:
 
----
+| Metric | Meaning |
+|--------|---------|
+| `liquidityUsd` | Total pool liquidity in USD. |
+| `volume24h` | Trading volume over the last 24 hours. |
+| `topLpHolderConcentration` | Share of pool value held by the largest LP holder (0 in Phase A — the connected API does not expose holder breakdowns). |
+| `priceImpactOnSmallTrade` | Simulated price impact of a small trade (`$1,000`) against the pool reserves (constant-product formula, with a liquidity fallback). |
+| `recentLargeLpRemovals` | Count of recent large LP removals (0 in Phase A — requires event-level data). |
 
-## Deployment & Setup
+It then produces a provisional `pairHealth` (`healthy` / `warning` / `critical`) from simple rules.
 
-### Requirements
+> **Phase A status:** This build wires up real data + metrics and uses **simple, provisional health rules**. The `score` is a placeholder (`0`) and the health logic will be refined into a full scoring model in **Phase B**.
 
-- Node.js (v20+ recommended)
-- npm or yarn
+## Endpoints
 
-### Installation
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `GET` | `/health` | None | Health check |
+| `POST` | `/v1/pair-scan` | x402 | DEX pair health scan |
+
+## Example Request
 
 ```bash
+curl -X POST http://localhost:3000/v1/pair-scan \
+  -H "Content-Type: application/json" \
+  -d '{
+    "chain": "ethereum",
+    "pairAddress": "0x0d4a11d5EEaaC28EC3F61d100daF4d40471f1852",
+    "dex": "uniswap-v2",
+    "timeWindow": "24h"
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "status": "success",
+  "target": "0x0d4a11d5EEaaC28EC3F61d100daF4d40471f1852",
+  "chain": "ethereum",
+  "dex": "uniswap-v2",
+  "pairHealth": "healthy",
+  "score": 0,
+  "flags": [],
+  "summary": "Pair health is healthy (score 0/100 provisional, Phase A). No significant health flags detected.",
+  "limitations": [
+    "Phase A: health classification is provisional and based only on liquidity, LP concentration, and price-impact heuristics; the score is a placeholder (0) and will be refined in Phase B.",
+    "Pair and liquidity data come from the connected DEX API (DexScreener); accuracy depends on the upstream data source.",
+    "LP holder distribution is not exposed by the connected DEX API, so topLpHolderConcentration is 0 (stubbed) until a holder-aware source is added.",
+    "DexScreener reports 24h volume only; the 7d window falls back to the same 24h volume figure.",
+    "Large LP removal (burn) detection requires event-level data not provided by the connected API; recentLargeLpRemovals is stubbed at 0."
+  ],
+  "metrics": {
+    "liquidityUsd": 1282637,
+    "volume24h": 194572,
+    "topLpHolderConcentration": 0,
+    "priceImpactOnSmallTrade": 0.0004,
+    "recentLargeLpRemovals": 0
+  }
+}
+```
+
+## Provisional Phase A health rules
+
+- **Critical** — pair not found / data source unreachable, **or** liquidity below `$10,000`.
+- **Warning** — liquidity unavailable or unverified, **or** top LP holder concentration above `50%`, **or** simulated small-trade price impact above `5%`.
+- **Healthy** — otherwise.
+
+The numeric `score` is intentionally a placeholder (`0`) in Phase A and will be replaced by a weighted scoring model in Phase B.
+
+## Setup
+
+```bash
+cp .env.example .env   # edit with your x402 payment config
 npm install
+npm run build
+npm start
 ```
 
-### Configurable Environment Variables
+### Environment variables
 
-Create a `.env` file in the root directory (or inject these into your container or hosting environment):
+| Variable | Required | Default | Notes |
+|----------|----------|---------|-------|
+| `X402_PAYMENT_URL` | yes | — | Payment URL used by the x402 middleware. |
+| `X402_AMOUNT` | yes | — | Payment amount (integer). |
+| `X402_ASSET` | yes | — | Payment asset, e.g. `usdc`. |
+| `X402_NETWORK` | no | `sepolia` | CAIP-2 network for x402 (`sepolia` / `mainnet` / `polygon` / …). |
+| `DEX_API_BASE_URL` | no | `https://api.dexscreener.com` | Base URL for the DEX pair API. |
+| `DEX_API_KEY` | no | — | Optional API key (DexScreener's public endpoint requires none). |
 
-```env
-PORT=3000
-NODE_ENV=production
-
-# DexScreener API configuration
-DEXSCREENER_BASE_URL=https://api.dexscreener.com
-REQUEST_TIMEOUT_MS=5000
-MAX_RETRIES=2
-
-# x402 Payment Middleware setup
-X402_PAYMENT_URL=https://payment-facilitator.example.com
-X402_AMOUNT=1.0
-X402_ASSET=USDC
-X402_NETWORK=arbitrum
-```
-
-### Commands
-
-- **Development Mode**: `npm run dev`
-- **Build**: `npm run build`
-- **Start**: `npm run start`
-- **Lint**: `npm run lint`
-- **Run Tests**: `npm run test`
-
----
-
-## API Documentation
-
-### 1. Health Endpoint
-
-Check if the API is active.
-
-- **URL**: `/health`
-- **Method**: `GET`
-- **Response**:
-  ```json
-  {
-    "status": "OK",
-    "service": "dex-pair-health-scanner"
-  }
-  ```
-
-### 2. Pair Health Analysis Endpoint
-
-Evaluate a pair's health status on a specified chain.
-
-- **URL**: `/v1/pair-health`
-- **Method**: `POST`
-- **Headers**:
-  - `Content-Type: application/json`
-  - `x-payment-proof: proof_YOUR_VALID_PAYMENT_PROOF` (Omit to trigger a 402 payment response)
-- **Body Options**:
-
-  *Example 1: Token Lookup*
-  ```json
-  {
-    "chain": "ethereum",
-    "tokenAddress": "0xabc123..."
-  }
-  ```
-
-  *Example 2: Direct Pair Address Lookup*
-  ```json
-  {
-    "chain": "ethereum",
-    "pairAddress": "0x789def..."
-  }
-  ```
-
-- **Example Responses**: See snapshot outputs and standard test fixtures.
-
----
-
-## Developer Practices & Testing
-
-All third-party DexScreener provider calls are fully mocked to avoid external calls and network dependencies during CI/CD.
+## Tests
 
 ```bash
-# Run tests and verify snapshots
 npm test
 ```
+
+Covers the API (`/health`, `/v1/pair-scan` validation + x402 gating), the data provider (DexScreener mapping + metric computation with synthetic pool/LP data), and the provisional health classification.
+
+## Project Structure
+
+```
+src/
+  index.ts              # Entry point
+  server.ts             # Express app factory + graceful shutdown
+  config/env.ts         # Zod-validated env config
+  middleware/
+    x402.ts             # x402 payment gating (with test pass-through)
+    error.ts            # Centralized error handler
+  routes/
+    health.ts           # GET /health
+    scan.ts             # POST /v1/pair-scan
+  services/
+    data-provider.ts    # DexScreener DEX pair data + metric heuristics
+    scan-engine.ts      # Provisional health classification
+  types/index.ts        # Shared types
+  utils/
+    logger.ts           # Pino logger
+    metrics.ts          # In-memory scan counters
+    async.ts            # asyncHandler wrapper
+test/
+  setup-env.js
+  api.test.ts
+  metrics.test.ts
+  scoring.test.ts
+```
+
+## Disclaimer
+
+This agent provides **analytical information only**. It is not financial, investment, legal, or tax advice.
+
+- A `healthy` rating does **not** mean an asset is "safe" or "risk-free".
+- Nothing produced by this agent is a recommendation to buy, sell, or hold any token.
+- You are responsible for your own decisions and should do your own research and, where appropriate, consult a qualified professional.
+- The authors and operators of this agent are not liable for any losses or decisions made based on its outputs.
