@@ -255,3 +255,9 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 
 export default app;
+
+import path from 'path';
+
+app.get('/openapi.json', (_req: Request, res: Response) => {
+  res.sendFile(path.join(__dirname, 'openapi.json'));
+});

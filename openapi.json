@@ -1,0 +1,47 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NEXARA DEX Pair Health Scanner API",
+    "description": "DEX pair safety, liquidity, volume, and health assessment service.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Public Service Health Check",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/scan": {
+      "post": {
+        "summary": "Scan DEX Pair Health",
+        "description": "Requires x402 payment challenge proof header or payment flow.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pairAddress": { "type": "string" },
+                  "tokenAddress": { "type": "string" },
+                  "chain": { "type": "string" },
+                  "chainId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Health Report JSON" },
+          "400": { "description": "Validation Error" },
+          "402": { "description": "Payment Required" }
+        }
+      }
+    }
+  }
+}
