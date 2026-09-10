@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://dex-pair-health-scanner.onrender.com"
+      "url": "https://dex-pair-health-scanner-1.onrender.com"
     }
   ],
   "paths": {
