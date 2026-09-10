@@ -1,16 +1,27 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "DEX Pair Health Scanner API",
+    "title": "NEXARA DEX Pair Health Scanner API",
     "version": "1.0.0",
     "description": "Real-time health monitoring for DEX liquidity pairs — detects liquidity drains, high price impact, and concentration risks."
   },
   "servers": [
     {
-      "url": "https://dex-pair-health-scanner.onrender.com"
+      "url": "https://dex-pair-health-scanner-1.onrender.com"
     }
   ],
   "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check endpoint",
+        "description": "Returns the service operational status.",
+        "responses": {
+          "200": {
+            "description": "Service is healthy and operational"
+          }
+        }
+      }
+    },
     "/v1/scan": {
       "post": {
         "summary": "Scan pair health",
@@ -21,7 +32,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["pairAddress", "chain"],
+                "required": [
+                  "pairAddress",
+                  "chain"
+                ],
                 "properties": {
                   "pairAddress": {
                     "type": "string",
@@ -49,9 +63,15 @@
           }
         },
         "responses": {
-          "200": { "description": "Health report result" },
-          "400": { "description": "Invalid parameters" },
-          "402": { "description": "Payment Required via x402 standard" }
+          "200": {
+            "description": "Health report result"
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "402": {
+            "description": "Payment Required via x402 standard"
+          }
         }
       }
     }

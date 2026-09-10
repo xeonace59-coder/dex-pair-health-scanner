@@ -13,8 +13,8 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "types": ["node", "jest"]
+    "types": ["node"]
   },
   "include": ["src/**/*"],
-  "exclude": ["test/**/*", "node_modules"]
+  "exclude": ["node_modules", "dist", "test", "**/*.test.ts"]
 }
