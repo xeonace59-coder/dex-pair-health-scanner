@@ -15,7 +15,7 @@ const pairScanSchema = z.object({
   timeWindow: z.enum(['24h', '7d']).optional(),
 });
 
-// ← ADD THIS: Validation middleware that runs BEFORE x402
+// Validation middleware that runs BEFORE x402
 const validatePairScan = (req: Request, res: Response, next: NextFunction) => {
   try {
     pairScanSchema.parse(req.body);
@@ -34,14 +34,14 @@ const validatePairScan = (req: Request, res: Response, next: NextFunction) => {
 };
 
 router.post(
-  '/pair-scan',
+  ['/scan', '/pair-scan'],
   validatePairScan,  // ← Validation FIRST (returns 400 on bad input)
   x402Middleware,    // ← Payment SECOND (returns 402 if unpaid)
   (req: Request, res: Response, next: NextFunction) => {
     if (!req.payment?.verified) {
       recordFailedScan('payment');
       logger.warn({
-        msg: 'pair-scan rejected: valid x402 payment required',
+        msg: 'scan rejected: valid x402 payment required',
         path: req.path,
         requestId: req.requestId,
         scanCounters: getScanCounters(),
@@ -63,7 +63,7 @@ router.post(
       if (err instanceof z.ZodError) {
         recordFailedScan('validation');
         logger.warn({
-          msg: 'pair-scan validation failed',
+          msg: 'scan validation failed',
           path: req.path,
           requestId: req.requestId,
           scanCounters: getScanCounters(),

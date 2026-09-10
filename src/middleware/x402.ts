@@ -95,14 +95,14 @@ export const x402Middleware: RequestHandler = (req: Request, res: Response, next
   if (!initializedMiddleware) {
     initializedMiddleware = initializeMiddleware();
   }
-  // The underlying x402 middleware only calls `next()` when payment has been
-  // verified (or the route is payment-free); on missing/invalid payment it
-  // responds with 402 itself and never reaches here. Stamp the request so
-  // downstream guards can enforce payment verification explicitly.
   return initializedMiddleware(req, res, (err?: unknown) => {
-    if (!err) {
-      req.payment = { verified: true };
+    if (err) {
+      return next(err);
     }
-    next(err);
+    const hasVerifiedPayment = Boolean((req as any).x402?.verified || ((req as any).payment && (req as any).payment.verified));
+    if (!hasVerifiedPayment) {
+      req.payment = { verified: false };
+    }
+    next();
   });
 };
