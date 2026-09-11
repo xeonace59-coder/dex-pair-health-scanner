@@ -8,8 +8,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.string().optional(),
 
-  // Make x402 fields optional for now so server can start
-  X402_PAYMENT_URL: z.string().url('Must be a valid URL').optional().default('https://example.com/payment'),
+  // x402 Payment configuration
+  X402_PAY_TO: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid wallet address format').optional().default('0x0000000000000000000000000000000000000000'),
   X402_AMOUNT: z.string().transform(Number).pipe(z.number().positive()).refine(val => Number.isInteger(val), {
     message: 'Must be an integer',
   }).optional().default('1000'),
