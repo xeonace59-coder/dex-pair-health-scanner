@@ -95,7 +95,6 @@ export const x402Middleware: RequestHandler = (req: Request, res: Response, next
   if (!initializedMiddleware) {
     initializedMiddleware = initializeMiddleware();
   }
-
   return initializedMiddleware(req, res, (err?: unknown) => {
     if (!err) {
       req.payment = { verified: true };

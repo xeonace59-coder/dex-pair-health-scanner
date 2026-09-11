@@ -33,7 +33,7 @@ function createApp(): Application {
     res.sendFile(path.join(__dirname, 'openapi.json'));
   });
 
-  app.use('/health', healthRouter);
+  app.use(['/health', '/v1/health'], healthRouter);
   app.use('/v1', scanRouter);
 
   app.use('*', (req: Request, res: Response) => {
