@@ -4,7 +4,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 const envSchema = z.object({
-  PORT: z.string().transform(Number).pipe(z.number().positive()).default('3000'),
+  PORT: z.string().transform(Number).pipe(z.number().positive()).default('3001'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.string().optional(),
 

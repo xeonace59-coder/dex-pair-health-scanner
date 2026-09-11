@@ -37,23 +37,6 @@ router.post(
   '/pair-scan',
   validatePairScan,  // ← Validation FIRST (returns 400 on bad input)
   x402Middleware,    // ← Payment SECOND (returns 402 if unpaid)
-  (req: Request, res: Response, next: NextFunction) => {
-    if (!req.payment?.verified) {
-      recordFailedScan('payment');
-      logger.warn({
-        msg: 'pair-scan rejected: valid x402 payment required',
-        path: req.path,
-        requestId: req.requestId,
-        scanCounters: getScanCounters(),
-      });
-      res.status(402).json({
-        error: 'Payment Required',
-        code: 'X402_PAYMENT_REQUIRED',
-      });
-      return;
-    }
-    next();
-  },
   async (req: Request<{}, PairScanResponse, PairScanRequest>, res: Response<PairScanResponse>, next: NextFunction) => {
     try {
       const parsed = pairScanSchema.parse(req.body) as PairScanRequest;
