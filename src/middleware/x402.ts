@@ -14,7 +14,7 @@ export const x402Middleware: RequestHandler = (req: Request, res: Response, next
 
     // 2. Handle payment challenge generation
     const challenge = {
-      payTo: env.X402_PAY_TO,
+      payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
       amount: env.X402_AMOUNT,
       asset: env.X402_ASSET,
       network: env.X402_NETWORK,
@@ -23,7 +23,7 @@ export const x402Middleware: RequestHandler = (req: Request, res: Response, next
 
     const challengeB64 = Buffer.from(JSON.stringify(challenge)).toString('base64');
 
-    res.setHeader('Pay-Request', challengeB64);
+    res.setHeader('payment-required', challengeB64);
     res.status(402).json({
       error: 'Payment Required',
       code: 'X402_PAYMENT_REQUIRED',
