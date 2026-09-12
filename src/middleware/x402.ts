@@ -26,19 +26,7 @@ function initializeMiddleware(): RequestHandler {
       accepts: {
         scheme: 'exact' as const,
         payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
-        price: env.X402_AMOUNT,
-        network: env.X402_NETWORK as `${string}:${string}`,
-        extra: {
-          asset: env.X402_ASSET,
-        },
-      },
-      description: 'DEX Pair Health Scan',
-    },
-    'POST /pair-scan': {
-      accepts: {
-        scheme: 'exact' as const,
-        payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
-        price: env.X402_AMOUNT,
+        price: String(env.X402_AMOUNT),
         network: env.X402_NETWORK as `${string}:${string}`,
         extra: {
           asset: env.X402_ASSET,
