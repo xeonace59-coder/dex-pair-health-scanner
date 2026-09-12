@@ -33,7 +33,7 @@ function initializeMiddleware(): RequestHandler {
       accepts: {
         scheme: 'exact' as const,
         payTo: env.X402_PAY_TO,
-        price: env.X402_AMOUNT,
+        price: String(env.X402_AMOUNT),
         network: env.X402_NETWORK as `${string}:${string}`,
         extra: {
           asset: env.X402_ASSET,
