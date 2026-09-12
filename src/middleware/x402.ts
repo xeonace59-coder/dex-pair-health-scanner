@@ -9,6 +9,7 @@ let initializedMiddleware: RequestHandler | null = null;
 
 function initializeMiddleware(): RequestHandler {
   const env = getEnv();
+  console.log(`DEBUG: X402_AMOUNT = ${env.X402_AMOUNT} (type: ${typeof env.X402_AMOUNT})`);
 
   const facilitator = new OKXFacilitatorClient({
     apiKey: env.OKX_API_KEY || '',
