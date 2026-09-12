@@ -9,15 +9,11 @@ let initializedMiddleware: RequestHandler | null = null;
 
 function initializeMiddleware(): RequestHandler {
   const env = getEnv();
-  console.log(`DEBUG: X402_AMOUNT = ${env.X402_AMOUNT} (type: ${typeof env.X402_AMOUNT})`);
-  console.log(`DEBUG: X402_ASSET = ${env.X402_ASSET} (type: ${typeof env.X402_ASSET})`);
-  console.log(`DEBUG: X402_NETWORK = ${env.X402_NETWORK} (type: ${typeof env.X402_NETWORK})`);
-  console.log(`DEBUG: X402_PAY_TO = ${env.X402_PAY_TO} (type: ${typeof env.X402_PAY_TO})`);
 
   const facilitator = new OKXFacilitatorClient({
-    apiKey: env.OKX_API_KEY || '',
-    secretKey: env.OKX_SECRET_KEY || '',
-    passphrase: env.OKX_PASSPHRASE || '',
+    apiKey: [REDACTED:auth_header],
+    secretKey: env.OKX_SECRET_KEY,
+    passphrase: env.OKX_PASSPHRASE,
     baseUrl: env.OKX_FACILITATOR_BASE_URL || 'https://facilitator.x402.org',
   });
 
@@ -28,8 +24,8 @@ function initializeMiddleware(): RequestHandler {
     'POST /scan': {
       accepts: {
         scheme: 'exact' as const,
-        payTo: '0x6d05cb3a50279600bf5dccbcf9c8342c57b9c325',
-        price: String(env.X402_AMOUNT),
+        payTo: env.X402_PAY_TO,
+        price: env.X402_AMOUNT,
         network: env.X402_NETWORK as `${string}:${string}`,
         extra: {
           asset: env.X402_ASSET,

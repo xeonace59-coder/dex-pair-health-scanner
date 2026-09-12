@@ -9,12 +9,12 @@ const envSchema = z.object({
   LOG_LEVEL: z.string().optional(),
 
   // x402 Payment configuration
-  X402_PAY_TO: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid wallet address format').optional().default('0x0000000000000000000000000000000000000000'),
+  X402_PAY_TO: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid wallet address format'),
   X402_AMOUNT: z.string().transform(Number).pipe(z.number().positive()).refine(val => Number.isInteger(val), {
     message: 'Must be an integer',
-  }).optional().default('1000'),
-  X402_ASSET: z.string().min(1, 'Asset cannot be empty').optional().default('usdc'),
-  X402_NETWORK: z.string().default('sepolia'),
+  }),
+  X402_ASSET: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid asset address format'),
+  X402_NETWORK: z.string().default('eip155:196'),
   OKX_API_KEY: z.string().optional(),
   OKX_SECRET_KEY: z.string().optional(),
   OKX_PASSPHRASE: z.string().optional(),
@@ -46,11 +46,9 @@ export function getEnv(): Env {
       const path = issue.path.join('.');
       console.error(`  - ${path}: ${issue.message}`);
     });
-    throw new Error('Invalid environment configuration. Application startup aborted.');
+    throw new Error('Invalid environment configuration');
   }
 
   cachedEnv = result.data;
   return cachedEnv;
 }
-
-export { envSchema };
