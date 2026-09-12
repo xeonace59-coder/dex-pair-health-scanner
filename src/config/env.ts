@@ -15,6 +15,10 @@ const envSchema = z.object({
   }).optional().default('1000'),
   X402_ASSET: z.string().min(1, 'Asset cannot be empty').optional().default('usdc'),
   X402_NETWORK: z.string().default('sepolia'),
+  OKX_API_KEY: z.string().optional(),
+  OKX_SECRET_KEY: z.string().optional(),
+  OKX_PASSPHRASE: z.string().optional(),
+  OKX_FACILITATOR_BASE_URL: z.string().optional(),
 
   // DEX pair data source (DexScreener API)
   DEX_API_BASE_URL: z.string().optional(),
