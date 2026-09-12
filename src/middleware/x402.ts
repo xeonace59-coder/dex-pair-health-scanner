@@ -1,4 +1,4 @@
-import { RequestHandler, Request, Response, NextFunction } from 'express';
+import { RequestHandler } from 'express';
 import { getEnv } from '../config/env';
 import { OKXFacilitatorClient } from '@okxweb3/x402-core';
 import { x402ResourceServer } from '@okxweb3/x402-core/server';
@@ -10,8 +10,6 @@ let initializedMiddleware: RequestHandler | null = null;
 function initializeMiddleware(): RequestHandler {
   const env = getEnv();
 
-  // Create facilitator client - for now using empty config
-  // In production, this would need OKX API credentials
   const facilitator = new OKXFacilitatorClient({
     apiKey: env.OKX_API_KEY || '',
     secretKey: env.OKX_SECRET_KEY || '',
@@ -19,21 +17,15 @@ function initializeMiddleware(): RequestHandler {
     baseUrl: env.OKX_FACILITATOR_BASE_URL || 'https://facilitator.x402.org',
   });
 
-  // Create resource server and register EVM scheme
   const resourceServer = new x402ResourceServer(facilitator);
   resourceServer.register(env.X402_NETWORK as `${string}:${string}`, new ExactEvmScheme());
 
-  // Configure routes with payment requirements
-  // Note: scanRouter is mounted at /v1 in src/server.ts, so the x402-express
-  // middleware receives Express req.path, which is the router-local path
-  // (/scan), not the full external path (/v1/scan). Route keys
-  // must include the HTTP method and match req.path exactly.
   const routes = {
     'POST /scan': {
       accepts: {
         scheme: 'exact' as const,
         payTo: env.X402_PAY_TO,
-        price: String(env.X402_AMOUNT),
+        price: env.X402_AMOUNT * 1000000,
         network: env.X402_NETWORK as `${string}:${string}`,
         extra: {
           asset: env.X402_ASSET,
@@ -43,15 +35,10 @@ function initializeMiddleware(): RequestHandler {
     },
   };
 
-  // Create and return payment middleware
   return paymentMiddleware(routes, resourceServer);
 }
 
-export const x402Middleware: RequestHandler = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
+export const x402Middleware: RequestHandler = (req, res, next) => {
   if (!initializedMiddleware) {
     try {
       initializedMiddleware = initializeMiddleware();

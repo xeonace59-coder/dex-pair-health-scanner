@@ -13,7 +13,7 @@ const envSchema = z.object({
   X402_AMOUNT: z.string().transform(Number).pipe(z.number().positive()).refine(val => Number.isInteger(val), {
     message: 'Must be an integer',
   }),
-  X402_ASSET: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid asset address format'),
+  X402_ASSET: z.string().min(1, 'Asset cannot be empty'),
   X402_NETWORK: z.string().default('eip155:196'),
   OKX_API_KEY: z.string().optional(),
   OKX_SECRET_KEY: z.string().optional(),
