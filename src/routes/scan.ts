@@ -34,7 +34,7 @@ const validatePairScan = (req: Request, res: Response, next: NextFunction) => {
 };
 
 router.post(
-  ['/scan', '/pair-scan'],
+  '/scan',
   validatePairScan,
   x402Middleware,
   async (req: Request<{}, PairScanResponse, PairScanRequest>, res: Response<PairScanResponse>, next: NextFunction) => {
